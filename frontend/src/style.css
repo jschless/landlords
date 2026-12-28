@@ -1,0 +1,486 @@
+:root {
+  --felt: #14532d;
+  --felt-dark: #0d3b20;
+  --panel: rgb(255 255 255 / 10%);
+  --text: #f4f7f4;
+  --muted: #c3d5c8;
+  --accent: #facc15;
+  --warning: #fdba74;
+  --card: 64px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--felt-dark);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: linear-gradient(var(--felt), var(--felt-dark) 100vh);
+  color: var(--text);
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--accent);
+}
+
+button {
+  padding: 0.6em 1.2em;
+  border: 1px solid var(--muted);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #1c1917;
+  font-weight: 600;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+details {
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+summary {
+  cursor: pointer;
+}
+
+.how-to[open] > * + * {
+  margin-top: 0.75rem;
+}
+
+/* Home, lobby and messages */
+
+.page {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 10vh 1rem 2rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.field input {
+  padding: 0.6em;
+  border: 1px solid var(--muted);
+  border-radius: 8px;
+  background: var(--felt-dark);
+  color: inherit;
+  font: inherit;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.error {
+  color: #fecaca;
+}
+
+.alerts {
+  position: fixed;
+  z-index: 10;
+  top: 0.5rem;
+  left: 50%;
+  display: grid;
+  gap: 0.25rem;
+  width: max-content;
+  max-width: 90vw;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.alerts p {
+  padding: 0.4rem 1rem;
+  border-radius: 8px;
+  background: #1c1917;
+  text-align: center;
+}
+
+.alerts p.error {
+  background: #991b1b;
+  color: white;
+}
+
+/* The table */
+
+.table {
+  display: grid;
+  grid-template:
+    "header header header" auto
+    "left centre right" minmax(13rem, auto)
+    "me me me" auto
+    "hand hand hand" auto
+    "footer footer footer" auto / 1fr minmax(16rem, 1.3fr) 1fr;
+  gap: 1rem;
+  max-width: 70rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.table header {
+  grid-area: header;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 3.2rem;
+  color: var(--muted);
+}
+
+.bottom-cards {
+  --card: 30px;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.table footer {
+  grid-area: footer;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.centre {
+  grid-area: centre;
+  display: grid;
+  gap: 1rem;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+}
+
+.status.mine {
+  color: var(--accent);
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.timer {
+  margin-left: 0.6em;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer.low {
+  color: #fca5a5;
+}
+
+.player {
+  --card: 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: center;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: var(--panel);
+  text-align: center;
+}
+
+.player.left {
+  grid-area: left;
+}
+
+.player.right {
+  grid-area: right;
+}
+
+.player.me {
+  --card: 52px;
+  grid-area: me;
+  flex-direction: row;
+  justify-content: space-between;
+  min-height: 6.5rem;
+  text-align: left;
+}
+
+.player.me .last-action {
+  text-align: right;
+}
+
+.player.current {
+  border-color: var(--accent);
+}
+
+.player h2 {
+  overflow-wrap: anywhere;
+  font-size: 1.05rem;
+}
+
+.player.landlord h2::before {
+  content: "👑 ";
+}
+
+.player p {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.player p.warning {
+  color: var(--warning);
+}
+
+.leftover {
+  --card: 28px;
+}
+
+.result {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+}
+
+.result td {
+  padding-left: 1rem;
+  text-align: right;
+}
+
+.result th {
+  text-align: left;
+}
+
+/* Cards. --card sets the width; overlapping keeps long plays compact. */
+
+.card {
+  width: var(--card);
+  aspect-ratio: 169 / 244;
+  border-radius: 4px;
+  background: white;
+}
+
+.cards {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding-left: calc(var(--card) * 0.45);
+}
+
+.cards .card {
+  margin-left: calc(var(--card) * -0.45);
+  box-shadow: -1px 0 3px rgb(0 0 0 / 35%);
+}
+
+.played {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: center;
+}
+
+.hand {
+  grid-area: hand;
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+}
+
+.hand > .actions {
+  justify-content: center;
+  min-height: 2.8rem;
+}
+
+.hints {
+  --card: 32px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.hints button {
+  padding: 0.4rem;
+  line-height: 0;
+}
+
+.fan {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 0.75rem;
+  justify-content: center;
+  padding: 0.9rem 0 0 calc(var(--card) * 0.35);
+}
+
+.fan button {
+  margin-left: calc(var(--card) * -0.35);
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  line-height: 0;
+  box-shadow: -2px 0 5px rgb(0 0 0 / 35%);
+  transition: transform 0.12s;
+}
+
+.fan img {
+  width: var(--card);
+  border-radius: 6px;
+}
+
+.fan button[aria-pressed="true"] {
+  outline: 3px solid var(--accent);
+  transform: translateY(-0.9rem);
+}
+
+.history {
+  --card: 28px;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.history div {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.history div > :first-child {
+  min-width: 6rem;
+}
+
+.effect {
+  position: fixed;
+  z-index: 5;
+  top: calc(50% - 125px);
+  left: calc(50% - 125px);
+  width: 250px;
+  border-radius: 16px;
+  pointer-events: none;
+  animation: explode 1.8s ease-out forwards;
+}
+
+.effect.airplane {
+  animation: fly-across 2.5s linear forwards;
+}
+
+.effect.rocket {
+  animation: launch 2s ease-in forwards;
+}
+
+@keyframes explode {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+
+@keyframes fly-across {
+  from {
+    transform: translateX(-100vw);
+  }
+  to {
+    transform: translateX(100vw);
+  }
+}
+
+@keyframes launch {
+  from {
+    transform: translateY(100vh);
+  }
+  to {
+    transform: translateY(-100vh);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .effect {
+    display: none;
+  }
+
+  .fan button {
+    transition: none;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --card: 50px;
+  }
+
+  .table {
+    grid-template:
+      "header header" auto
+      "left right" auto
+      "centre centre" auto
+      "me me" auto
+      "hand hand" auto
+      "footer footer" auto / 1fr 1fr;
+    gap: 0.6rem;
+    padding: 0.6rem;
+  }
+
+  .player {
+    --card: 32px;
+  }
+
+  .player {
+    gap: 0.25rem;
+    padding: 0.5rem;
+  }
+
+  .player.me {
+    --card: 32px;
+    min-height: 0;
+  }
+
+  .hand {
+    gap: 0.5rem;
+  }
+
+  .hints {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    max-width: calc(100vw - 1.2rem);
+    overflow-x: auto;
+  }
+
+  .hints > * {
+    flex-shrink: 0;
+  }
+
+  .hints .played,
+  .hints .cards {
+    flex-wrap: nowrap;
+  }
+}

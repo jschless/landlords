@@ -2,6 +2,7 @@
 
 import asyncio
 import random
+import secrets
 
 import pytest
 
@@ -21,17 +22,14 @@ class Client:
         self.connection = Connection(self._receive)
         self.pump = asyncio.create_task(self.connection.pump())
         try:
-            self.seat = room.join(self.connection, token, name)
+            self.token = token or secrets.token_hex(16)
+            self.seat = room.join(self.connection, self.token, name)
         except RoomFull:
             self.pump.cancel()
             raise
 
     async def _receive(self, message):
         self.messages.append(message)
-
-    @property
-    def token(self):
-        return self.room.seats[self.seat].token
 
     @property
     def state(self):

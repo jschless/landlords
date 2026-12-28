@@ -5,6 +5,8 @@ from starlette.websockets import WebSocketDisconnect
 from landlords import server
 from landlords.protocol import CloseCode
 
+TOKEN = "a-secret-the-browser-made-up"
+
 
 @pytest.fixture
 def client():
@@ -34,8 +36,7 @@ def close_code(ws):
 def test_solo_game_over_a_real_socket(client):
     room = create(client, solo=True)
     with client.websocket_connect(f"/backend/ws/{room}") as ws:
-        ws.send_json({"action": "join", "name": "Joe"})
-        token = receive(ws, "joined")["token"]
+        ws.send_json({"action": "join", "token": TOKEN, "name": "Joe"})
         state = receive(ws, "state")
         assert state["players"][state["you"]]["name"] == "Joe"
         while state["phase"] == "lobby":
@@ -50,8 +51,9 @@ def test_solo_game_over_a_real_socket(client):
             pass  # robots' bids are alerts too
 
     with client.websocket_connect(f"/backend/ws/{room}") as ws:
-        ws.send_json({"action": "join", "token": token})
-        assert receive(ws, "joined")["token"] == token
+        ws.send_json({"action": "join", "token": TOKEN})
+        state = receive(ws, "state")
+        assert state["players"][state["you"]]["name"] == "Joe"
 
 
 def test_unknown_room(client):
@@ -62,10 +64,10 @@ def test_unknown_room(client):
 def test_full_room(client):
     room = create(client, solo=True)
     with client.websocket_connect(f"/backend/ws/{room}") as first:
-        first.send_json({"action": "join"})
-        receive(first, "joined")
+        first.send_json({"action": "join", "token": TOKEN})
+        receive(first, "state")
         with client.websocket_connect(f"/backend/ws/{room}") as second:
-            second.send_json({"action": "join"})
+            second.send_json({"action": "join", "token": "someone-else-entirely"})
             assert close_code(second) == CloseCode.FULL
 
 

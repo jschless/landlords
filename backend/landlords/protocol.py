@@ -21,10 +21,13 @@ class Message(BaseModel):
 
 
 class Join(Message):
-    """Must come first. `token` is the secret we issued earlier, when reconnecting."""
+    """Must come first. The browser makes up a random `token` and keeps it secret.
+
+    It is what identifies a player, so sending it again gets their seat back.
+    """
 
     action: Literal["join"]
-    token: str | None = Field(default=None, max_length=64)
+    token: str = Field(min_length=20, max_length=64)
     name: (
         Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)] | None
     ) = None

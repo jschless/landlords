@@ -12,7 +12,7 @@ import random
 import secrets
 import time
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import TypeVar
 
 from landlords.ai import policy
@@ -82,12 +82,15 @@ class Connection:
 @dataclass
 class Seat:
     name: str
-    robot: bool = False
-    token: str = field(default_factory=lambda: secrets.token_urlsafe(24))
+    token: str | None = None  # secret; robots don't have one
     connection: Connection | None = None
     autopilot: bool = False  # a robot is covering for an absent player
     ready: bool = False
     left_at: float = 0
+
+    @property
+    def robot(self) -> bool:
+        return self.token is None
 
     @property
     def present(self) -> bool:
@@ -118,14 +121,12 @@ class Room:
 
     # --- people coming and going ---
 
-    def join(
-        self, connection: Connection, token: str | None = None, name: str | None = None
-    ) -> int:
+    def join(self, connection: Connection, token: str, name: str | None = None) -> int:
         """Sit down, or return to your seat if the token matches one."""
         index = self._find_seat(token)
         if index is None:
             index = self._free_seat()
-            seat = Seat(name=self._unique_name(name or f"Player {index + 1}"))
+            seat = Seat(self._unique_name(name or f"Player {index + 1}"), token)
             self.seats[index] = seat
         else:
             seat = self.seats[index]
@@ -136,7 +137,6 @@ class Room:
         seat.autopilot = False
         self.empty_since = None
         self._occupied.set()
-        connection.send({"action": "joined", "token": seat.token})
         self.broadcast()
         self._start_if_ready()
         return index
@@ -154,9 +154,7 @@ class Room:
         self._wake()
         self.broadcast()
 
-    def _find_seat(self, token: str | None) -> int | None:
-        if not token:
-            return None
+    def _find_seat(self, token: str) -> int | None:
         for i, seat in enumerate(self.seats):
             if (
                 seat
@@ -192,7 +190,7 @@ class Room:
         ]
         for i in empty[leave_empty:]:
             self.seats[i] = None  # so that nobody keeps a name from being reused
-            self.seats[i] = Seat(name=self._unique_name(ROBOT_NAMES[i]), robot=True)
+            self.seats[i] = Seat(self._unique_name(ROBOT_NAMES[i]))
 
     # --- messages from players ---
 
