@@ -34,6 +34,9 @@ class Game:
     rng: random.Random = field(default_factory=random.Random)
     phase: Phase = Phase.LOBBY
     hands: list[list[int]] = field(default_factory=lambda: [[], [], []])
+    # Cards everyone has seen: the one flipped to choose the first bidder, then the
+    # landlord's bottom cards. They stay visible until they are played.
+    revealed: list[list[int]] = field(default_factory=lambda: [[], [], []])
     scores: list[int] = field(default_factory=lambda: [0, 0, 0])
     current: int = 0
     bottom: list[int] = field(default_factory=list)
@@ -56,6 +59,8 @@ class Game:
         self.hands = [sorted(deck[17 * i : 17 * (i + 1)]) for i in range(3)]
         self.bottom = sorted(deck[51:])
         self.current = self.rng.randrange(3) if first is None else first
+        self.revealed = [[], [], []]
+        self.revealed[self.current] = [self.rng.choice(self.hands[self.current])]
         self.phase = Phase.BIDDING
         self.bids = {}
         self.landlord = None
@@ -85,6 +90,7 @@ class Game:
     def _make_landlord(self, seat: int) -> None:
         self.landlord = self.current = seat
         self.hands[seat] = sorted(self.hands[seat] + self.bottom)
+        self.revealed[seat] = sorted(self.revealed[seat] + self.bottom)
         self.phase = Phase.PLAYING
 
     # --- playing ---
@@ -118,6 +124,8 @@ class Game:
 
         for card in cards:
             self.hands[seat].remove(card)
+            if card in self.revealed[seat]:
+                self.revealed[seat].remove(card)
         self.bombs += play.doubles_stakes
         self._finish_turn(Turn(seat, play))
         return play

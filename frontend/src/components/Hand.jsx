@@ -8,6 +8,7 @@ export default function Hand({ state, send }) {
   const [selected, setSelected] = useState(new Set());
   const [showHints, setShowHints] = useState(load("showHints") !== "no");
   const cards = withIds(hand);
+  const revealed = idsFor(state.players[state.you].revealed);
   const playing = my_turn && phase === "playing";
 
   // Forget the selection whenever the hand changes, whoever changed it.
@@ -96,6 +97,8 @@ export default function Hand({ state, send }) {
         {cards.map(({ card, id }) => (
           <button
             key={id}
+            className={revealed.has(id) ? "revealed" : undefined}
+            title={revealed.has(id) ? "Others can see this card" : undefined}
             aria-label={cardName(card)}
             aria-pressed={selected.has(id)}
             onClick={() => toggle(id)}

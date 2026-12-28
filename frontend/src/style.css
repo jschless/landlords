@@ -259,7 +259,7 @@ summary {
   color: var(--warning);
 }
 
-.leftover {
+.face-up {
   --card: 28px;
 }
 
@@ -358,6 +358,23 @@ summary {
 .fan button[aria-pressed="true"] {
   outline: 3px solid var(--accent);
   transform: translateY(-0.9rem);
+}
+
+/* A dot on cards that the other players can see. */
+.fan .revealed {
+  position: relative;
+}
+
+.fan .revealed::after {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  width: 9px;
+  height: 9px;
+  border: 1px solid white;
+  border-radius: 50%;
+  background: #dc2626;
+  content: "";
 }
 
 .history {

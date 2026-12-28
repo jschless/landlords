@@ -55,7 +55,7 @@ export default function useRoom(roomId) {
           setState(message);
         } else if (message.action === "alert") {
           const alert = { ...message, id: nextAlertId++ };
-          setAlerts((alerts) => [...alerts.slice(-3), alert]);
+          setAlerts((alerts) => [...alerts.slice(-1), alert]);
           later(
             () => setAlerts((alerts) => alerts.filter((a) => a !== alert)),
             ALERT_DURATION,

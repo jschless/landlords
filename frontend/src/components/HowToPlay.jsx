@@ -7,8 +7,8 @@ export default function HowToPlay() {
         alone against two peasants, who win together if either goes out first.
       </p>
       <p>
-        <strong>Bidding.</strong> Bid up to 3 to become the landlord, who gets
-        three extra cards and leads.
+        <strong>Bidding.</strong> Whoever flips a card bids first. Bid up to 3
+        to become the landlord, who gets three extra cards and leads.
       </p>
       <p>
         <strong>Playing.</strong> Beat the last play with the same type and

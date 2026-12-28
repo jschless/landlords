@@ -97,6 +97,16 @@ async def test_players_never_see_each_others_cards_or_tokens(make_room):
         assert not any(o.token in str(client.messages) for o in others)
 
 
+async def test_everyone_sees_the_flipped_card(make_room):
+    room = make_room()
+    clients = await full_table(room)
+    await asyncio.sleep(0.02)
+    first = room.game.current
+    for client in clients:
+        assert client.state["players"][first]["revealed"] == room.game.revealed[first]
+        assert any("flipped" in m.get("message", "") for m in client.messages)
+
+
 async def test_someone_leaving_the_lobby_frees_their_seat(make_room):
     room = make_room()
     a, b = Client(room), Client(room)
@@ -207,8 +217,9 @@ async def test_solo_game_plays_through_and_deals_again(make_room):
     assert state["rounds"][-1][-1]["seat"] == state["winner"]
     assert sum(p["score"] for p in state["players"]) == 0
 
+    hands = room.game.hands
     client.do("next_game")
-    await until(lambda: room.game.phase == Phase.BIDDING)
+    await until(lambda: room.game.hands is not hands)
 
 
 async def test_next_game_does_not_wait_forever_for_others(make_room):
@@ -217,8 +228,9 @@ async def test_next_game_does_not_wait_forever_for_others(make_room):
     await until(lambda: room.game.phase == Phase.OVER, timeout=30)
     await asyncio.sleep(0.1)
     assert room.game.phase == Phase.OVER  # nobody is ready yet
+    hands = room.game.hands
     clients[0].do("next_game")
-    await until(lambda: room.game.phase == Phase.BIDDING)
+    await until(lambda: room.game.hands is not hands)
 
 
 async def test_redeals_when_everyone_passes(make_room):

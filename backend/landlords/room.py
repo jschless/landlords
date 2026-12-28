@@ -26,7 +26,7 @@ from landlords.protocol import (
     PlayCards,
     Resume,
 )
-from landlords.rules import Play
+from landlords.rules import Play, card_name
 
 logger = logging.getLogger(__name__)
 
@@ -247,7 +247,7 @@ class Room:
 
     async def run(self) -> None:
         while True:
-            self.game.deal()
+            self._deal()
             for seat in self.seats:
                 seat.ready = False
             while self.game.phase != Phase.OVER:
@@ -255,10 +255,16 @@ class Room:
                     self.alert("Everyone passed, so the cards were dealt again.")
                     self.broadcast()
                     await asyncio.sleep(self.timing.redeal)
-                    self.game.deal()
+                    self._deal()
                 await self._occupied.wait()  # pause while nobody is here
                 await self._take_turn()
             await self._wait_for_next_game()
+
+    def _deal(self) -> None:
+        self.game.deal()
+        first = self.game.current
+        [card] = self.game.revealed[first]
+        self.alert(f"{self.seats[first].name} flipped {card_name(card)} and bids first")
 
     async def _take_turn(self) -> None:
         seat = self.seats[self.game.current]
@@ -392,6 +398,7 @@ class Room:
                 "autopilot": seat.autopilot,
                 "ready": seat.ready,
                 "card_count": len(game.hands[i]),
+                "revealed": game.revealed[i],
                 "bid": game.bids.get(i),
                 "score": game.scores[i],
                 "score_change": game.score_changes[i],

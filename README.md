@@ -51,7 +51,8 @@ run at a time.
 
 ## Rules used
 
-Highest bid from 1 to 3 becomes the landlord. Bombs and the rocket double the stakes.
+A random player flips one of their cards face up and bids first. Highest bid from 1 to 3 becomes the landlord. The flipped
+card and the landlord's three extra cards stay visible until they are played. Bombs and the rocket double the stakes.
 Each peasant wins or loses the stakes, and the landlord wins or loses twice that.
 Straights and airplanes stop at the ace. There is no bonus for a "spring" (winning
 before the other side plays a card).

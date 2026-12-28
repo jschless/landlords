@@ -24,7 +24,8 @@ export default function Player({
   isCurrent,
   lastTurn,
 }) {
-  const { name, card_count, score, present, autopilot, hand } = player;
+  const { name, card_count, score, present, autopilot, hand, revealed } =
+    player;
   const classes = [
     "player",
     side,
@@ -45,8 +46,14 @@ export default function Player({
       <div className="last-action">
         <LastAction player={player} phase={phase} lastTurn={lastTurn} />
       </div>
+      {phase !== "over" && side !== "me" && revealed.length > 0 && (
+        <div className="face-up">
+          <p>Face up</p>
+          <Cards cards={revealed} />
+        </div>
+      )}
       {phase === "over" && side !== "me" && hand.length > 0 && (
-        <div className="leftover">
+        <div className="face-up">
           <p>Left over</p>
           <Cards cards={hand} />
         </div>

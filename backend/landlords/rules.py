@@ -18,6 +18,22 @@ DECK: tuple[int, ...] = tuple(list(range(3, 16)) * 4 + [BLACK_JOKER, RED_JOKER])
 ROCKET = (BLACK_JOKER, RED_JOKER)
 
 
+NAMES = {
+    11: "a jack",
+    12: "a queen",
+    13: "a king",
+    14: "an ace",
+    16: "the black joker",
+    17: "the red joker",
+}
+
+
+def card_name(card: int) -> str:
+    if card == TWO:
+        return "a 2"
+    return NAMES.get(card) or ("an 8" if card == 8 else f"a {card}")
+
+
 class Kind(StrEnum):
     SINGLE = "single"
     PAIR = "pair"

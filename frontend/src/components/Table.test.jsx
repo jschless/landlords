@@ -11,6 +11,7 @@ const player = (name, extra) => ({
   ready: false,
   card_count: 3,
   bid: null,
+  revealed: [],
   score: 0,
   score_change: 0,
   hand: null,
@@ -121,6 +122,18 @@ test("shows the winning play and the result", async () => {
   within(winner).getByAltText("king");
   await userEvent.click(button("Next game"));
   expect(send).toHaveBeenCalledWith("next_game");
+});
+
+test("shows which cards are face up", () => {
+  const players = [
+    player("Me", { revealed: [5] }),
+    player("Next", { revealed: [13] }),
+    player("Previous"),
+  ];
+  render(<Table state={game({ players })} send={send} />);
+  const next = screen.getByRole("region", { name: "Next" });
+  within(next).getByAltText("king");
+  expect(screen.getAllByTitle("Others can see this card").length).toBe(1);
 });
 
 test("offers to take back control from the robot", async () => {

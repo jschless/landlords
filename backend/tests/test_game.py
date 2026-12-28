@@ -29,6 +29,28 @@ def test_deal_uses_the_whole_deck(dealt):
     assert sorted(sum(dealt.hands, dealt.bottom)) == sorted(DECK)
 
 
+def test_first_bidder_flips_a_card(dealt):
+    [flipped] = dealt.revealed[0]
+    assert flipped in dealt.hands[0]
+    assert dealt.revealed[1:] == [[], []]
+
+
+def test_revealed_cards_stay_visible_until_played():
+    game = playing([5, 5, 7, 9], [4], [6])
+    game.revealed[0] = [5, 9]
+    game.play(0, [5, 5])
+    assert game.revealed[0] == [9]
+
+
+def test_landlord_shows_the_bottom_cards(dealt):
+    flipped = dealt.revealed[0]
+    dealt.place_bid(0, 0)
+    dealt.place_bid(1, 3)
+    assert dealt.revealed == [flipped, dealt.bottom, []]
+    dealt.deal(first=2)
+    assert [len(cards) for cards in dealt.revealed] == [0, 0, 1]
+
+
 def test_highest_bidder_becomes_landlord(dealt):
     dealt.place_bid(0, 1)
     dealt.place_bid(1, 2)
