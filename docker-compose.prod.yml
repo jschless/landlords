@@ -1,0 +1,69 @@
+# Run with DOMAIN and ACME_EMAIL set, for example in a .env file next to this one.
+services:
+  backend:
+    image: jschless/landlords-backend:latest
+    # Games live in memory, so there must only ever be one of these.
+    restart: always
+    environment:
+      ALLOWED_ORIGINS: https://${DOMAIN:?set DOMAIN}
+    healthcheck:
+      test:
+        - CMD
+        - uv
+        - run
+        - --no-sync
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://localhost:8000/backend/health')
+      interval: 30s
+      timeout: 10s
+      start_period: 20s
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.backend.rule=Host(`${DOMAIN}`) && PathPrefix(`/backend`)
+      - traefik.http.routers.backend.entrypoints=websecure
+      - traefik.http.routers.backend.tls.certresolver=letsencrypt
+      - traefik.http.routers.backend.middlewares=rate-limit
+      - traefik.http.middlewares.rate-limit.ratelimit.average=20
+      - traefik.http.middlewares.rate-limit.ratelimit.burst=50
+      - traefik.http.services.backend.loadbalancer.server.port=8000
+
+  frontend:
+    image: jschless/landlords-frontend:latest
+    restart: always
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.frontend.rule=Host(`${DOMAIN}`)
+      - traefik.http.routers.frontend.entrypoints=websecure
+      - traefik.http.routers.frontend.tls.certresolver=letsencrypt
+      - traefik.http.services.frontend.loadbalancer.server.port=80
+
+  traefik:
+    image: traefik:v3.1
+    restart: always
+    command:
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --entrypoints.websecure.address=:443
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --certificatesresolvers.letsencrypt.acme.tlschallenge=true
+      - --certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL:?set ACME_EMAIL}
+      - --certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./letsencrypt:/letsencrypt
+
+  # Pulls new images as CI publishes them. Restarting the backend ends current games.
+  watchtower:
+    image: containrrr/watchtower
+    restart: always
+    environment:
+      WATCHTOWER_CLEANUP: "true"
+    command: --interval 300
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock

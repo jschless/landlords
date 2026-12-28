@@ -1,0 +1,20 @@
+# The whole site on http://localhost:3000, built from this checkout.
+services:
+  backend:
+    build: ./backend
+
+  frontend:
+    build: ./frontend
+
+  traefik:
+    image: traefik:v3.1
+    command:
+      - --entrypoints.web.address=:80
+      - --providers.file.filename=/etc/traefik/routes.yml
+    ports:
+      - "3000:80"
+    volumes:
+      - ./traefik-local.yml:/etc/traefik/routes.yml:ro
+    depends_on:
+      - backend
+      - frontend
