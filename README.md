@@ -59,8 +59,19 @@ before the other side plays a card).
 
 ## Deploy it
 
-CI publishes images from `main` once the tests pass. On the server, set `DOMAIN` and
-`ACME_EMAIL` in `.env` and run `docker compose -f docker-compose.prod.yml up -d`.
+CI publishes images from `main` once the tests pass. You need a server with
+[Docker](https://docs.docker.com/engine/install/) (1 GB of memory is plenty), ports 80 and
+443 open, and a domain whose DNS A record points at the server. Then, on the server:
+
+```sh
+mkdir landlords && cd landlords
+curl -O https://raw.githubusercontent.com/jschless/landlords/main/docker-compose.prod.yml
+printf 'DOMAIN=example.com\nACME_EMAIL=you@example.com\n' > .env
+docker compose -f docker-compose.prod.yml up -d
+```
+
+HTTPS certificates are fetched automatically, and new images are installed within five
+minutes of being published. An update to the backend ends any games in progress.
 
 ## License
 

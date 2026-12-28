@@ -39,7 +39,7 @@ services:
       - traefik.http.services.frontend.loadbalancer.server.port=80
 
   traefik:
-    image: traefik:v3.1
+    image: traefik:v3.6
     restart: always
     command:
       - --entrypoints.web.address=:80
@@ -64,6 +64,9 @@ services:
     restart: always
     environment:
       WATCHTOWER_CLEANUP: "true"
+      # Watchtower is no longer maintained, and otherwise asks for an API version that
+      # current Docker refuses.
+      DOCKER_API_VERSION: "1.44"
     command: --interval 300
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
