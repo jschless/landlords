@@ -1,142 +1,137 @@
-from model.game import Game
-from model.player import Player
+import random
+
 import pytest
 
-
-class TestGame:
-    def test_gen_game_data(self, midprocess_game):
-        assert midprocess_game.game_data("Harry") == {
-            "game_id": "569IR",
-            "username": "Harry_U",
-            "current_player": 0,
-            "current_player_uid": "Tom",
-            "scoreboard": {},
-            "my_cards": [
-                3,
-                4,
-                5,
-                6,
-                7,
-                8,
-                9,
-                10,
-                11,
-                11,
-                12,
-                12,
-                13,
-                13,
-                14,
-                14,
-                15,
-                15,
-                16,
-                17,
-            ],
-            "my_exposed_cards": [15, 16, 17],
-            "players": [
-                {"username": "Tom_U", "n_cards": 17, "exposed_cards": [3]},
-                {"username": "Dick_U", "n_cards": 17, "exposed_cards": []},
-            ],
-            "landlord": 2,
-            "started": True,
-            "action": "update",
-            "bid": 0,
-            "cur_round": [],
-            "landlord_username": "Harry_U",
-            "current_player_username": "Tom_U",
-            "round_history": [],
-        }
+from landlords.game import Game, IllegalAction, Phase
+from landlords.rules import DECK
 
 
-@pytest.fixture(scope="module")
-def midprocess_game():
-    p1 = Player(
-        username="Tom_U",
-        uid="Tom",
-        cards=[3, 3, 4, 4, 5, 5, 6, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
-        exposed_cards=[3],
-        spent_cards=[],
-    )
-    p2 = Player(
-        username="Dick_U",
-        uid="Dick",
-        cards=[3, 4, 5, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 12, 13, 14, 15],
-        exposed_cards=[],
-        spent_cards=[],
-    )
-    p3 = Player(
-        username="Harry_U",
-        uid="Harry",
-        cards=[3, 4, 5, 6, 7, 8, 9, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15, 16, 17],
-        exposed_cards=[15, 16, 17],
-        spent_cards=[],
+def playing(*hands, landlord=0, bid=3):
+    """A game past the bidding, where each player has the given cards."""
+    return Game(
+        phase=Phase.PLAYING,
+        hands=[sorted(h) for h in hands],
+        landlord=landlord,
+        current=landlord,
+        bid=bid,
     )
 
-    game = Game(
-        game_id="569IR",
-        players=[p1, p2, p3],
-        current_player=0,
-        rand_seed=None,
-        landlord=2,
-        blind=[15, 16, 17],
-        deck=[
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15,
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15,
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15,
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10,
-            11,
-            12,
-            13,
-            14,
-            15,
-            16,
-            17,
-        ],
-        rounds=[],
-        started=True,
-    )
+
+@pytest.fixture
+def dealt():
+    game = Game(rng=random.Random(1))
+    game.deal(first=0)
     return game
+
+
+def test_deal_uses_the_whole_deck(dealt):
+    assert [len(h) for h in dealt.hands] == [17, 17, 17]
+    assert sorted(sum(dealt.hands, dealt.bottom)) == sorted(DECK)
+
+
+def test_first_bidder_flips_a_card(dealt):
+    [flipped] = dealt.revealed[0]
+    assert flipped in dealt.hands[0]
+    assert dealt.revealed[1:] == [[], []]
+
+
+def test_revealed_cards_stay_visible_until_played():
+    game = playing([5, 5, 7, 9], [4], [6])
+    game.revealed[0] = [5, 9]
+    game.play(0, [5, 5])
+    assert game.revealed[0] == [9]
+
+
+def test_landlord_shows_the_bottom_cards(dealt):
+    flipped = dealt.revealed[0]
+    dealt.place_bid(0, 0)
+    dealt.place_bid(1, 3)
+    assert dealt.revealed == [flipped, dealt.bottom, []]
+    dealt.deal(first=2)
+    assert [len(cards) for cards in dealt.revealed] == [0, 0, 1]
+
+
+def test_highest_bidder_becomes_landlord(dealt):
+    dealt.place_bid(0, 1)
+    dealt.place_bid(1, 2)
+    dealt.place_bid(2, 0)
+    assert (dealt.landlord, dealt.bid, dealt.current) == (1, 2, 1)
+    assert len(dealt.hands[1]) == 20
+
+
+def test_bidding_three_ends_the_auction(dealt):
+    dealt.place_bid(0, 3)
+    assert dealt.phase == Phase.PLAYING
+
+
+@pytest.mark.parametrize("bid", [-1, 1, 2, 4, 1000])
+def test_bids_must_go_up_and_stop_at_three(dealt, bid):
+    dealt.place_bid(0, 2)
+    with pytest.raises(IllegalAction):
+        dealt.place_bid(1, bid)
+    assert dealt.current == 1
+
+
+def test_redeal_when_everyone_passes(dealt):
+    for seat in range(3):
+        dealt.place_bid(seat, 0)
+    assert dealt.needs_redeal
+    with pytest.raises(IllegalAction):
+        dealt.place_bid(2, 1)
+    dealt.deal()
+    assert not dealt.needs_redeal
+
+
+def test_illegal_plays_change_nothing():
+    game = playing([3, 5, 5], [4, 4], [6, 9])
+    for cards in ([], [6], [3, 5], [5, 5, 5]):
+        with pytest.raises(IllegalAction):
+            game.play(0, cards)
+    with pytest.raises(IllegalAction):
+        game.play(1, [4])
+    game.play(0, [5])
+    with pytest.raises(IllegalAction, match="doesn't beat"):
+        game.play(1, [4])
+    assert game.hands == [[3, 5], [4, 4], [6, 9]]
+    assert game.current == 1
+
+
+def test_two_passes_end_the_round():
+    game = playing([3, 5], [4], [6])
+    game.play(0, [5])
+    game.play(1, [])
+    assert game.to_beat.rank == 5
+    game.play(2, [])
+    assert game.to_beat is None
+    assert [len(r) for r in game.rounds] == [3, 0]
+    game.play(0, [3])
+    assert game.winner == 0
+
+
+def test_peasants_win_together():
+    game = playing([3, 9], [4], [5, 6], bid=2)
+    game.play(0, [3])
+    game.play(1, [4])
+    assert game.phase == Phase.OVER
+    assert game.score_changes == [-4, 2, 2]
+
+
+def test_landlord_wins_double():
+    game = playing([4], [3], [5], landlord=2, bid=1)
+    game.play(2, [5])
+    assert game.score_changes == [-1, -1, 2]
+
+
+def test_bombs_double_the_stakes_until_the_next_deal():
+    game = playing([3] * 4 + [16, 17, 5], [4], [6])
+    game.play(0, [3] * 4)
+    game.play(1, [])
+    game.play(2, [])
+    game.play(0, [16, 17])
+    game.play(1, [])
+    game.play(2, [])
+    game.play(0, [5])
+    assert game.score_changes == [24, -12, -12]
+    game.deal()
+    assert (game.bombs, game.turns, game.landlord) == (0, [], None)
+    assert game.scores == [24, -12, -12]

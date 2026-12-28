@@ -1,17 +1,11 @@
-FROM python:3.11-slim
+FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
 
 WORKDIR /app
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev
 
-COPY /backend /app/backend
-COPY /model /app/model
-COPY requirements.txt /app/requirements.txt
-
-RUN pip install --no-cache-dir -r /app/requirements.txt
-
-COPY pyproject.toml /app/pyproject.toml
-COPY __init__.py /app/__init__.py
-
+COPY models models
+COPY landlords landlords
 
 EXPOSE 8000
-
-CMD ["uvicorn", "backend.server:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uv", "run", "--no-sync", "uvicorn", "landlords.server:app", "--host", "0.0.0.0", "--port", "8000", "--ws-max-size", "16384"]
